@@ -27,3 +27,13 @@ def covariance_2d(scale: torch.Tensor, theta: torch.Tensor) -> torch.Tensor:
     RS = R * scale.unsqueeze(-1)  # [N, 2, 2]
     return RS @ RS.transpose(-1, -2)  # [N, 2, 2]
 
+def covariance_2d_inv(cov: torch.Tensor, eps: float = 1e-8) -> torch.Tensor:
+    """
+    Computes the inverse of the covariance matrix for a 2D Gaussian.
+    cov [N, 2, 2]
+    """
+    a, b, c = cov[:, 0, 0], cov[:, 0, 1], cov[:, 1, 1] # symmetric matrix
+    det = a * c - b * b # [N]
+    det = torch.clamp(det, min=eps)
+    conic = torch.stack([torch.stack([c, -b], dim=-1), torch.stack([-b, a], dim=-1)], dim=-2)
+    return conic / det.unsqueeze(-1).unsqueeze(-1) # [N, 2, 2]
