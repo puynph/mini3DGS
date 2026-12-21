@@ -1,5 +1,5 @@
 import torch 
-
+# [N, H*W] = [N, P]
 # def alpha_composit(alpha, colors, bg): 
 #     N, P = alpha.shape    # N: number of Gaussians, P: number of pixels HXW
 #     out = torch.zeros(P, 3, dtype=alpha.dtype)
@@ -15,12 +15,18 @@ import torch
 #     return out 
 
 def alpha_composit(alpha, colors, bg):
+    alpha = alpha.clamp(max = 0.999)
     N, P = alpha.shape  
     T = torch.ones(P, dtype=alpha.dtype, device=alpha.device)
     C = torch.zeros(P, 3, dtype=alpha.dtype, device=alpha.device)
+    weights = []
     for n in range(N):
         a = alpha[n]  
-        C += T * a.unsqueeze(-1) * colors[n].unsqueeze(0)
-        T *= (1.0 - a)
-    out = C + T.unsqueeze(-1) * bg.unsqueeze(0)
-    return out
+        w = T * a
+        weights.append(w)
+        C = C + w.unsqueeze(-1) * colors[n].unsqueeze(0)
+        T = T * (1.0 - a)
+    weights = torch.stack(weights, dim=0)
+    T_final = T
+    rgb = C + T_final.unsqueeze(-1) * bg.unsqueeze(0)
+    return rgb, weights, T_final
