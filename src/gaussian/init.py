@@ -84,14 +84,19 @@ def init_rotation(n: int, generator=None) -> torch.Tensor:
 def init_opacity(n: int, value: float = 0.5) -> torch.Tensor:
     return inverse_sigmoid(torch.full((n,), value))
 
+def init_gaussians_2d(n: int, H: int, W: int, image: torch.Tensor = None,
+                    opacity: float = 0.5, knn_k: int = 1, generator=None) -> dict:
+    """Raw parameters for Gaussian2D(**params).
 
-def init_gaussians_2d(n: int, image: torch.Tensor, generator=None) -> dict:
-    """Raw parameters for Gaussian2DModel(**params)."""
+    Keys match the model's parameter names (and the lr keys in the config):
+    means, log_scale, theta, opacity_logit, color_logit.
+    """
     positions = init_position(n, image, generator=generator)
-    return {                                        
+    color_logit = init_color(positions, image) 
+    return {
         "means": positions.float(),
-        "log_scale": init_scale(positions, generator=generator).float(),
+        "log_scale": init_scale(positions, k=knn_k, generator=generator).float(),
         "theta": init_rotation(n, generator=generator).float(),
-        "opacity_logit": init_opacity(n).float(),
-        "color_logit": init_color(positions, image).float(),
+        "opacity_logit": init_opacity(n, opacity).float(),
+        "color_logit": color_logit.float(),
     }

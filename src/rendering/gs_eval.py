@@ -8,21 +8,23 @@ This evaluation is later used for fron-to-back compositing
 import torch
 from src.gaussian.covariance import covariance_2d_inv
 
-def pixel_grid(height: int, width: int, device: torch.device) -> torch.Tensor:
+def pixel_grid(height: int, width: int, device: torch.device = None,
+               dtype: torch.dtype = torch.float32) -> torch.Tensor:
     """
-    Returns a grid of pixel coordinates for an image of given height and width.
-    The coordinates are in the range [0, width-1] and [0, height-1].
+    Pixel-centre coordinates (x, y) for an image of the given height and width.
+    Centres are at 0.5, 1.5, ..., i.e. x in [0.5, width-0.5], y in [0.5, height-0.5].
     Args:
         height (int): The height of the image.
         width (int): The width of the image.
         device (torch.device): The device to create the tensor on.
+        dtype (torch.dtype): float32 for training, float64 for gradcheck.
     Returns:
-        torch.Tensor: A tensor of shape [height, width, 2] containing pixel coordinates.
+        torch.Tensor: [height*width, 2], row-major (x changes fastest).
     """
-    y = torch.arange(0, height, device=device) + 0.5
-    x = torch.arange(0, width, device=device) + 0.5
+    y = torch.arange(0, height, device=device, dtype=dtype) + 0.5
+    x = torch.arange(0, width, device=device, dtype=dtype) + 0.5
     grid_y, grid_x = torch.meshgrid(y, x, indexing='ij')
-    return torch.stack([grid_x.reshape(-1), grid_y.reshape(-1)], dim=-1)  # [height, width, 2]
+    return torch.stack([grid_x.reshape(-1), grid_y.reshape(-1)], dim=-1)  # [height*width, 2]
 
 def evaluate_gaussian(mu: torch.Tensor, sigma: torch.Tensor, 
                       pixel_coords: torch.Tensor) -> torch.Tensor:
