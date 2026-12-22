@@ -24,7 +24,9 @@ def covariance_2d(scale: torch.Tensor, theta: torch.Tensor) -> torch.Tensor:
     scale [N, 2]
     """
     R = rotation_2d(theta)
-    RS = R * scale.unsqueeze(-1)  # [N, 2, 2]
+    # R @ diag(s) scales the COLUMNS of R, so scale must broadcast along the last
+    # dimension: [N, 1, 2]. (scale.unsqueeze(-1) = [N, 2, 1] scaled the rows,
+    RS = R * scale.unsqueeze(-2)  # [N, 2, 2]
     return RS @ RS.transpose(-1, -2)  # [N, 2, 2]
 
 def covariance_2d_inv(cov: torch.Tensor, eps: float = 1e-8) -> torch.Tensor:
